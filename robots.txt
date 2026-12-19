@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gobbalinggoblings.github.io/midas-store/sitemap.xml
