@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Lawn Cost &amp; Quote</title>
+<style>
+:root{--ink:#16232b;--mute:#5d6f7a;--line:#d9e3e8;--bg:#f3f8fa;--card:#fff;--acc:#1f6f8b;--ok:#2f7d4f;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.8rem 1.2rem;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:1.15rem;margin:0}nav{display:flex;gap:.25rem;flex-wrap:wrap}
+nav button,.btn{border:1px solid var(--line);background:var(--card);padding:.45rem .8rem;border-radius:8px;cursor:pointer;font:inherit;color:inherit}
+nav button[aria-selected=true]{background:var(--acc);color:#fff;border-color:var(--acc)}.btn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:1rem}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1rem}
+h2{font-size:1.05rem;margin:0 0 .6rem}label{display:block;font-size:.85rem;color:var(--mute)}
+input,select,textarea{font:inherit;padding:.4rem;border:1px solid var(--line);border-radius:6px;width:100%;background:#fff;color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.35rem;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.8rem;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:1.6rem;font-weight:700}.mute{color:var(--mute)}.warn{background:#fff4e5;border-color:#f3c98b}.err{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}.kpi{border:1px solid var(--line);border-radius:10px;padding:.6rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:end}.x{border:none;background:none;color:var(--bad);cursor:pointer;font-size:1.1rem}
+.scope{white-space:pre-wrap}
+@media print{header,nav,.noprint{display:none!important}section{display:none!important}#quote{display:block!important}.card{border:none}}
+</style>
+</head>
+<body>
+<header><h1>Lawn Cost &amp; Quote <small>(free, 3 jobs)</small></h1>
+<nav role="tablist" aria-label="Sections">
+<button role="tab" data-s="jobs" aria-selected="true">Jobs</button><button role="tab" data-s="supplies">Supplies</button>
+<button role="tab" data-s="quote">Client quote</button><button role="tab" data-s="settings">Settings</button></nav></header>
+<main>
+<p id="err" class="err" role="alert"></p>
+
+<section id="jobs" class="on">
+  <div class="card"><div class="row"><div style="flex:1"><label for="jSel">Job</label><select id="jSel"></select></div>
+    <button class="btn" id="jNew">New job</button><button class="btn" id="jDel">Delete</button></div></div>
+  <div class="card" id="jEdit"></div>
+  <div class="card" id="jCost" aria-live="polite"></div>
+</section>
+
+<section id="supplies"><div class="card"><h2>Supply prices</h2>
+  <p class="mute">Enter what you pay for a bottle, jug or pack. The cost of what each visit uses is worked out for you.</p>
+  <table id="supT"><thead><tr><th>Supply</th><th class="n">Pack size</th><th>Unit</th><th class="n">Pack price</th><th class="n">Cost / unit</th><th></th></tr></thead><tbody></tbody></table>
+  <p><button class="btn" id="sAdd">Add supply</button></p></div></section>
+
+<section id="quote"><div class="card noprint"><h2>Build a client quote</h2>
+  <div class="grid"><div><label for="qJ">Job</label><select id="qJ"></select></div>
+  <div><label for="qF">Service frequency</label><select id="qF"><option value="all">Show all options</option><option value="onetime">One-time</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></select></div>
+  <div><label for="qCust">Client</label><input id="qCust"></div><div><label for="qAddr">Service address</label><input id="qAddr"></div></div>
+  <div style="margin-top:.6rem"><label for="qScope">Scope of work (printed on the quote)</label><textarea id="qScope" rows="3"></textarea></div></div>
+  <div class="card" id="qOut"></div><p class="noprint"><button class="btn primary" id="qPrint">Print / save as PDF</button></p></section>
+
+<section id="settings"><div class="card"><h2>Your business</h2><div class="grid">
+  <div><label for="sBiz">Business name</label><input id="sBiz" data-k="business"></div>
+  <div><label for="sCur">Currency symbol</label><input id="sCur" data-k="currency" maxlength="3"></div>
+  <div><label for="sWage">Hourly pay per crew member (incl. yourself)</label><input id="sWage" type="number" min="0" step="0.5" data-k="hourly_wage"></div>
+  <div><label for="sPay">Payroll taxes / workers' comp %</label><input id="sPay" type="number" min="0" step="0.5" data-k="payroll_pct"></div>
+  <div><label for="sMile">Vehicle cost per mile</label><input id="sMile" type="number" min="0" step="0.01" data-k="per_mile"></div>
+  <div><label for="sOh">Monthly overhead (insurance, phone, software, equipment, marketing)</label><input id="sOh" type="number" min="0" data-k="monthly_overhead"></div>
+  <div><label for="sHrs">Lawn care hours billed per month (all crew members)</label><input id="sHrs" type="number" min="0" data-k="monthly_hours"></div>
+  <div><label for="sMargin">Target profit margin %</label><input id="sMargin" type="number" min="0" max="95" data-k="margin_pct"></div>
+  <div><label for="sRound">Round prices up to</label><input id="sRound" type="number" min="0" step="0.05" data-k="round_to"></div>
+  <div><label for="sMin">Minimum charge per visit</label><input id="sMin" type="number" min="0" data-k="minimum"></div></div></div>
+  <div class="card"><h2>Recurring discounts</h2><p class="mute">Discount off the one-time price. The job view shows what each discount does to your margin.</p><div class="grid">
+  <div><label for="dW">Weekly %</label><input id="dW" type="number" min="0" max="90" data-d="weekly"></div>
+  <div><label for="dB">Every 2 weeks %</label><input id="dB" type="number" min="0" max="90" data-d="biweekly"></div>
+  <div><label for="dM">Monthly %</label><input id="dM" type="number" min="0" max="90" data-d="monthly"></div></div></div>
+  <div class="card"><h2>Your data</h2><p class="mute">Everything stays in this browser on this device. Nothing is uploaded. Export a backup file regularly.</p>
+  <div class="row"><button class="btn" id="dExp">Export backup</button><label class="btn" for="dImp" style="display:inline-block;color:inherit">Import backup</label><input id="dImp" type="file" accept="application/json" hidden>
+  <button class="btn" id="dSample">Load sample data</button><button class="btn" id="dReset">Erase all data</button></div></div></section>
+</main>
+<script>/* Cleaning job costing core: pure functions, no I/O. Used by the app (inlined) and by node tests. */
+(function (root) {
+  "use strict";
+  const MASS = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+  const VOLUME = { ml: 1, l: 1000, floz: 29.5735295625, gal: 3785.411784 };
+  const COUNT = { each: 1, dozen: 12 };
+  const DIMS = { mass: MASS, volume: VOLUME, count: COUNT };
+  // Visits per month for recurring service; one-time is a single visit.
+  const FREQ = { onetime: { label: "One-time", visits: 1 }, weekly: { label: "Weekly", visits: 52 / 12 },
+                 biweekly: { label: "Every 2 weeks", visits: 26 / 12 }, monthly: { label: "Monthly", visits: 1 } };
+
+  function dimension(unit) {
+    for (const [d, table] of Object.entries(DIMS)) if (unit in table) return d;
+    throw new Error(`Unknown unit: ${unit}`);
+  }
+
+  function convert(qty, from, to) {
+    const d = dimension(from);
+    if (dimension(to) !== d) throw new Error(`Cannot convert ${from} to ${to} (${d} vs ${dimension(to)})`);
+    return (qty * DIMS[d][from]) / DIMS[d][to];
+  }
+
+  const num = (v, name, { min = 0, allowZero = true } = {}) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < min || (!allowZero && n === 0)) throw new Error(`${name} must be a number ${allowZero ? ">=" : ">"} ${min}`);
+    return n;
+  };
+
+  /** Cost of `qty unit` of a supply bought as `pack_size pack_unit` for `pack_price`. */
+  function lineCost(supply, qty, unit) {
+    const size = num(supply.pack_size, `${supply.name} pack size`, { allowZero: false });
+    const price = num(supply.pack_price, `${supply.name} pack price`);
+    return (price / size) * convert(num(qty, "amount"), unit, supply.pack_unit);
+  }
+
+  function roundUp(v, step) { return step > 0 ? Math.ceil(v / step - 1e-9) * step : v; }
+
+  function overheadPerHour(s) {
+    const hours = num(s.monthly_hours, "billable hours per month");
+    return hours > 0 ? num(s.monthly_overhead, "monthly overhead") / hours : 0;
+  }
+
+  /** True cost of one visit and the price at the target margin. */
+  function costJob(job, supplies, s) {
+    const byId = Object.fromEntries(supplies.map((x) => [x.id, x]));
+    const lines = (job.lines || []).map((l) => {
+      const sup = byId[l.supply];
+      if (!sup) throw new Error(`Job "${job.name}" uses a missing supply`);
+      return { name: sup.name, qty: l.qty, unit: l.unit, cost: lineCost(sup, l.qty, l.unit) };
+    });
+    const cleaners = num(job.cleaners, "crew size", { min: 1 });
+    const laborHours = num(job.hours, "hours on site", { allowZero: false }) * cleaners;
+    const rate = num(s.hourly_wage, "hourly wage") * (1 + num(s.payroll_pct || 0, "payroll taxes %") / 100);
+    const labor = laborHours * rate;
+    const drive = (num(job.drive_minutes || 0, "drive minutes") / 60) * cleaners * rate;
+    const mileage = num(job.miles || 0, "miles") * num(s.per_mile || 0, "cost per mile");
+    const suppliesCost = lines.reduce((a, l) => a + l.cost, 0);
+    const overhead = laborHours * overheadPerHour(s);
+    const extra = num(job.extra || 0, "other costs");
+    const cost = labor + drive + mileage + suppliesCost + overhead + extra;
+    const margin = num(s.margin_pct, "margin %") / 100;
+    if (margin >= 1) throw new Error("margin % must be below 100");
+    const step = num(s.round_to || 0, "round to"), minimum = num(s.minimum || 0, "minimum charge");
+    const price = Math.max(minimum, roundUp(cost / (1 - margin), step));
+    const wageOnly = laborHours * num(s.hourly_wage, "hourly wage");
+    return { lines, labor_hours: laborHours, labor, drive, mileage, supplies: suppliesCost, overhead, extra, cost,
+             price, profit: price - cost, margin: price > 0 ? (price - cost) / price : 0,
+             per_cleaner_hour: price / laborHours,                           // what the client effectively pays per cleaner-hour
+             hidden_cost_share: cost > 0 ? 1 - wageOnly / cost : 0 };      // share of cost a "my wage x hours" price misses
+  }
+
+  /** Per-visit price, margin and monthly total for each frequency after its discount. */
+  function frequencyPrices(c, s) {
+    const disc = s.discounts || {}, step = num(s.round_to || 0, "round to"), minimum = num(s.minimum || 0, "minimum charge");
+    return Object.entries(FREQ).map(([key, f]) => {
+      const d = num(disc[key] || 0, `${f.label} discount %`) / 100;
+      if (d >= 1) throw new Error(`${f.label} discount must be below 100%`);
+      const price = Math.max(minimum, roundUp(c.price * (1 - d), step));
+      return { key, label: f.label, discount_pct: d * 100, price, profit: price - c.cost, margin: (price - c.cost) / price,
+               visits_per_month: key === "onetime" ? null : f.visits, monthly: key === "onetime" ? null : price * f.visits };
+    });
+  }
+
+  const api = { convert, dimension, lineCost, roundUp, overheadPerHour, costJob, frequencyPrices, FREQ,
+                UNITS: { ...MASS, ...VOLUME, ...COUNT } };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Costing = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(() => {
+  "use strict";
+  const LITE_MAX = 3, UPGRADE = "https://buy.stripe.com/00w00lgJm9Nt1X62fAc3m09";
+  const KEY = LITE_MAX ? "lawn-cost-and-quote-lite-v1" : "lawn-cost-and-quote-v1", $ = (id) => document.getElementById(id), C = window.Costing;
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Sample numbers are examples to explore with; users replace them with their own.
+  const SAMPLE = () => ({"settings": {"business": "My Lawn Care Co.", "currency": "$", "hourly_wage": 17, "payroll_pct": 10, "per_mile": 0.7, "monthly_overhead": 600, "monthly_hours": 160, "margin_pct": 30, "round_to": 5, "minimum": 45, "discounts": {"onetime": 0, "weekly": 10, "biweekly": 5, "monthly": 0}}, "supplies": [{"id": "gas", "name": "Gasoline", "pack_size": 1, "pack_unit": "gal", "pack_price": 3.5}, {"id": "line", "name": "Trimmer line spool", "pack_size": 1, "pack_unit": "each", "pack_price": 18}, {"id": "blade", "name": "Blade sharpening", "pack_size": 1, "pack_unit": "each", "pack_price": 12}, {"id": "bags", "name": "Lawn bags", "pack_size": 50, "pack_unit": "each", "pack_price": 25}], "jobs": [{"id": "job1", "name": "Quarter-acre mow, trim, edge and blow", "hours": 0.75, "cleaners": 2, "drive_minutes": 20, "miles": 8, "extra": 0, "lines": [{"supply": "gas", "qty": 0.5, "unit": "gal"}, {"supply": "line", "qty": 0.05, "unit": "each"}, {"supply": "blade", "qty": 0.05, "unit": "each"}, {"supply": "bags", "qty": 2, "unit": "each"}]}], "quote": {"job": "job1", "freq": "all", "customer": "", "address": "", "scope": "Mow front and back lawn, string-trim edges and fences, edge walkways and driveway, blow clippings off hard surfaces."}});
+  const EMPTY = () => ({ ...SAMPLE(), supplies: [], jobs: [], settings: { ...SAMPLE().settings, business: "" }, quote: { ...SAMPLE().quote, job: "" } });
+  let D; try { D = JSON.parse(localStorage.getItem(KEY)) || SAMPLE(); } catch { D = SAMPLE(); }
+  let cur = D.jobs[0]?.id;
+  const save = () => localStorage.setItem(KEY, JSON.stringify(D));
+  const money = (v) => `${v < 0 ? "-" : ""}${esc(D.settings.currency || "$")}${Math.abs(Math.round(v * 100) / 100).toFixed(2)}`;
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const unitOpts = (sel) => Object.keys(C.UNITS).map((u) => `<option ${u === sel ? "selected" : ""}>${u}</option>`).join("");
+  const baseUnit = (u) => ({ mass: "g", volume: "ml", count: "each" }[C.dimension(u)]);
+  const err = (m) => { $("err").textContent = m || ""; };
+
+  document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
+    document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.s)); render(); });
+
+  function renderSupplies() {
+    $("supT").tBodies[0].innerHTML = D.supplies.map((i) => {
+      let per = ""; try { const u = baseUnit(i.pack_unit); per = `${esc(D.settings.currency || "$")}${C.lineCost(i, 1, u).toFixed(4)} / ${u}`; } catch (e) { per = `<span class="err">${esc(e.message)}</span>`; }
+      return `<tr data-id="${i.id}"><td><input aria-label="Supply name" data-f="name" value="${esc(i.name)}"></td><td class="n"><input aria-label="Pack size" type="number" min="0" step="any" data-f="pack_size" value="${i.pack_size}"></td>
+      <td><select aria-label="Pack unit" data-f="pack_unit">${unitOpts(i.pack_unit)}</select></td><td class="n"><input aria-label="Pack price" type="number" min="0" step="0.01" data-f="pack_price" value="${i.pack_price}"></td>
+      <td class="n">${per}</td><td><button class="x" aria-label="Remove ${esc(i.name)}" data-del="${i.id}">×</button></td></tr>`; }).join("");
+  }
+  $("supT").addEventListener("change", (e) => { const tr = e.target.closest("tr"), f = e.target.dataset.f; if (!tr || !f) return;
+    const i = D.supplies.find((x) => x.id === tr.dataset.id); i[f] = e.target.type === "number" ? Number(e.target.value) : e.target.value; save(); render(); });
+  $("supT").addEventListener("click", (e) => { const id = e.target.dataset.del; if (!id) return;
+    if (D.jobs.some((j) => j.lines.some((l) => l.supply === id))) return err("That supply is used in a job. Remove it from the job first.");
+    D.supplies = D.supplies.filter((i) => i.id !== id); save(); render(); });
+  $("sAdd").onclick = () => { D.supplies.push({ id: uid(), name: "New supply", pack_size: 1, pack_unit: "gal", pack_price: 0 }); save(); render(); };
+
+  function renderJobs() {
+    $("jSel").innerHTML = D.jobs.map((j) => `<option value="${j.id}" ${j.id === cur ? "selected" : ""}>${esc(j.name)}</option>`).join("") || "<option>No jobs yet</option>";
+    const j = D.jobs.find((x) => x.id === cur);
+    if (!j) { $("jEdit").innerHTML = '<p class="mute">Create a job to see what a visit really costs.</p>'; $("jCost").innerHTML = ""; return; }
+    const supOpts = (sel) => D.supplies.map((i) => `<option value="${i.id}" ${i.id === sel ? "selected" : ""}>${esc(i.name)}</option>`).join("");
+    const f = (id, k, label, attrs = 'type="number" min="0" step="any"') => `<div><label for="${id}">${label}</label><input id="${id}" ${attrs} data-j="${k}" value="${esc(j[k] ?? 0)}"></div>`;
+    $("jEdit").innerHTML = `<h2>Job (one visit)</h2><div class="grid">${f("jName", "name", "Name", "")}
+      ${f("jHrs", "hours", "Hours on site")}${f("jCrew", "cleaners", "Crew members", 'type="number" min="1" step="1"')}
+      ${f("jDrive", "drive_minutes", "Drive time, round trip (minutes)")}${f("jMiles", "miles", "Miles, round trip")}${f("jExtra", "extra", "Other costs per visit (parking, tolls, rentals)")}</div>
+      <table style="margin-top:.6rem"><thead><tr><th>Supplies used per visit</th><th class="n">Amount</th><th>Unit</th><th></th></tr></thead><tbody>${j.lines.map((l, k) => `<tr data-k="${k}">
+      <td><select aria-label="Supply" data-l="supply">${supOpts(l.supply)}</select></td><td class="n"><input aria-label="Amount" type="number" min="0" step="any" data-l="qty" value="${l.qty}"></td>
+      <td><select aria-label="Unit" data-l="unit">${unitOpts(l.unit)}</select></td><td><button class="x" aria-label="Remove line" data-rm="${k}">×</button></td></tr>`).join("")}</tbody></table>
+      <p><button class="btn" id="lAdd" ${D.supplies.length ? "" : "disabled"}>Add supply line</button></p>`;
+    let c, fr; try { c = C.costJob(j, D.supplies, D.settings); fr = C.frequencyPrices(c, D.settings); err(); } catch (e) { $("jCost").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    const target = Number(D.settings.margin_pct) / 100;
+    $("jCost").innerHTML = `<h2>What a visit really costs</h2><div class="kpis">
+      <div class="kpi"><div class="mute">Price per visit (one-time)</div><div class="big" id="kPrice">${money(c.price)}</div><div class="mute">at ${esc(D.settings.margin_pct)}% margin</div></div>
+      <div class="kpi"><div class="mute">True cost per visit</div><div class="big" id="kCost">${money(c.cost)}</div></div>
+      <div class="kpi"><div class="mute">Profit per visit</div><div class="big">${money(c.profit)}</div></div>
+      <div class="kpi"><div class="mute">Client pays per crew member-hour</div><div class="big" id="kHour">${money(c.per_cleaner_hour)}</div><div class="mute">${c.labor_hours} crew member-hours</div></div></div>
+      ${c.hidden_cost_share > 0.2 ? `<p class="card warn" id="kWarn">Pricing at your pay rate × hours (${money(c.labor_hours * D.settings.hourly_wage)}) would leave out ${pct(c.hidden_cost_share)} of your real cost: drive time, mileage, supplies, payroll taxes and overhead.</p>` : ""}
+      <table><thead><tr><th>Cost per visit</th><th class="n">Amount</th></tr></thead><tbody>
+      ${[["Lawn care labor (incl. payroll taxes)", c.labor], ["Paid drive time", c.drive], ["Mileage", c.mileage], ["Supplies", c.supplies], ["Overhead", c.overhead], ["Other", c.extra]]
+        .map(([k, v]) => `<tr><td>${k}</td><td class="n">${money(v)}</td></tr>`).join("")}<tr><th>Total</th><th class="n">${money(c.cost)}</th></tr></tbody></table>
+      <h2 style="margin-top:1rem">Recurring service</h2><table id="fT"><thead><tr><th>Frequency</th><th class="n">Discount</th><th class="n">Per visit</th><th class="n">Margin</th><th class="n">Per month</th></tr></thead><tbody>
+      ${fr.map((x) => `<tr data-f="${x.key}"><td>${x.label}</td><td class="n">${x.discount_pct}%</td><td class="n">${money(x.price)}</td>
+        <td class="n ${x.profit < 0 ? "err" : ""}">${pct(x.margin)}${x.profit < 0 ? " (loss)" : x.margin + 1e-9 < target ? " ⚠" : ""}</td><td class="n">${x.monthly == null ? "–" : money(x.monthly)}</td></tr>`).join("")}</tbody></table>
+      <p class="mute">⚠ = below your ${esc(D.settings.margin_pct)}% target after the discount. Monthly totals use 52 weeks ÷ 12.</p>
+      ${c.lines.length ? `<details><summary>Supply lines</summary><table><tbody>${c.lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="n">${l.qty} ${esc(l.unit)}</td><td class="n">${money(l.cost)}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
+  }
+  $("jSel").onchange = (e) => { cur = e.target.value; render(); };
+  $("jNew").onclick = () => { if (LITE_MAX && D.jobs.length >= LITE_MAX) return err(`The free version holds ${LITE_MAX} jobs. The full version has unlimited jobs${UPGRADE ? ": " + UPGRADE : "."}`);
+    const j = { id: uid(), name: "New job", hours: 2, cleaners: 1, drive_minutes: 20, miles: 10, extra: 0, lines: [] }; D.jobs.push(j); cur = j.id; save(); render(); };
+  $("jDel").onclick = () => { if (!cur || !confirm("Delete this job?")) return; D.jobs = D.jobs.filter((j) => j.id !== cur); cur = D.jobs[0]?.id; save(); render(); };
+  $("jEdit").addEventListener("change", (e) => { const j = D.jobs.find((x) => x.id === cur), t = e.target;
+    if (t.dataset.j) j[t.dataset.j] = t.type === "number" ? Number(t.value) : t.value;
+    if (t.dataset.l) { const l = j.lines[+t.closest("tr").dataset.k]; l[t.dataset.l] = t.type === "number" ? Number(t.value) : t.value; }
+    save(); render(); });
+  $("jEdit").addEventListener("click", (e) => { const j = D.jobs.find((x) => x.id === cur);
+    if (e.target.id === "lAdd") { const s = D.supplies[0]; j.lines.push({ supply: s.id, qty: 1, unit: baseUnit(s.pack_unit) }); save(); render(); }
+    if (e.target.dataset.rm != null) { j.lines.splice(+e.target.dataset.rm, 1); save(); render(); } });
+
+  function renderQuote() {
+    const q = D.quote; if (!D.jobs.some((j) => j.id === q.job)) q.job = D.jobs[0]?.id || "";
+    $("qJ").innerHTML = D.jobs.map((j) => `<option value="${j.id}" ${j.id === q.job ? "selected" : ""}>${esc(j.name)}</option>`).join("");
+    $("qF").value = q.freq; $("qCust").value = q.customer; $("qAddr").value = q.address; $("qScope").value = q.scope;
+    const j = D.jobs.find((x) => x.id === q.job);
+    if (!j) { $("qOut").innerHTML = '<p class="mute">Create a job first.</p>'; return; }
+    let c, fr; try { c = C.costJob(j, D.supplies, D.settings); fr = C.frequencyPrices(c, D.settings); } catch (e) { $("qOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    const rows = q.freq === "all" ? fr : fr.filter((x) => x.key === q.freq);
+    $("qOut").innerHTML = `<h2>${esc(D.settings.business || "Lawn care quote")}</h2><p>Quote for <b>${esc(q.customer || "client")}</b>${q.address ? " · " + esc(q.address) : ""} · ${new Date().toLocaleDateString()}</p>
+      <p><b>${esc(j.name)}</b></p>${q.scope ? `<p class="scope">${esc(q.scope)}</p>` : ""}
+      <table id="qT"><thead><tr><th>Service</th><th class="n">Price per visit</th><th class="n">Estimated per month</th></tr></thead><tbody>
+      ${rows.map((x) => `<tr><td>${x.label}</td><td class="n">${money(x.price)}</td><td class="n">${x.monthly == null ? "–" : money(x.monthly)}</td></tr>`).join("")}</tbody></table>
+      <p class="mute noprint" id="qProfit">Your profit per visit (not printed): ${rows.map((x) => `${x.label} ${money(x.profit)}`).join(" · ")}</p>`;
+  }
+  [["qJ", "job"], ["qF", "freq"], ["qCust", "customer"], ["qAddr", "address"], ["qScope", "scope"]].forEach(([id, k]) => $(id).onchange = (e) => { D.quote[k] = e.target.value; save(); render(); });
+  $("qPrint").onclick = () => window.print();
+
+  function renderSettings() { document.querySelectorAll("[data-k]").forEach((el) => { el.value = D.settings[el.dataset.k] ?? ""; });
+    document.querySelectorAll("[data-d]").forEach((el) => { el.value = (D.settings.discounts || {})[el.dataset.d] ?? 0; }); }
+  document.querySelectorAll("[data-k]").forEach((el) => el.onchange = () => { D.settings[el.dataset.k] = el.type === "number" ? Number(el.value) : el.value; save(); render(); });
+  document.querySelectorAll("[data-d]").forEach((el) => el.onchange = () => { D.settings.discounts = { ...D.settings.discounts, [el.dataset.d]: Number(el.value) }; save(); render(); });
+  $("dExp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 1)], { type: "application/json" }));
+    a.download = `lawn-cost-and-quote-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
+  $("dImp").onchange = async (e) => { try { const v = JSON.parse(await e.target.files[0].text());
+      if (!Array.isArray(v.supplies) || !Array.isArray(v.jobs) || typeof v.settings !== "object" || !v.settings) throw new Error("Not a Lawn Cost &amp; Quote backup file.");
+      if (LITE_MAX && v.jobs.length > LITE_MAX) throw new Error(`This backup has ${v.jobs.length} jobs; the free version holds ${LITE_MAX}.`);
+      D = { ...EMPTY(), ...v, quote: { ...EMPTY().quote, ...(v.quote || {}) } }; cur = D.jobs[0]?.id; save(); err(); render(); } catch (x) { err(x.message); } finally { e.target.value = ""; } };
+  $("dSample").onclick = () => { if (confirm("Replace your data with sample data?")) { D = SAMPLE(); cur = D.jobs[0].id; save(); render(); } };
+  $("dReset").onclick = () => { if (confirm("Erase all jobs, supplies and settings on this device?")) { D = EMPTY(); cur = undefined; save(); render(); } };
+
+  function render() { renderSupplies(); renderJobs(); renderQuote(); renderSettings(); }
+  render();
+})();
+</script>
+</body>
+</html>

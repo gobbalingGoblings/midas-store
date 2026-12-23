@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Loan Payment Calculator</title><meta name="description" content="Calculate monthly loan payments and total interest for personal loans, auto loans, or mortgages."><link rel="canonical" href="https://gobbalinggoblings.github.io/midas-store/loan-payment-calculator/app.html">
+<style>
+:root{--ink:#1c2126;--mute:#5d6770;--line:#dde2e6;--bg:#f4f6f7;--card:#fff;--act:#0b5f56}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--act);color:#fff;padding:.9rem 1.2rem}header h1{font-size:1.25rem;margin:0}header p{margin:.15rem 0 0;font-size:.9rem}
+nav{display:flex;gap:.3rem;padding:.6rem 1.2rem 0;flex-wrap:wrap}nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);border-radius:0;padding:.5rem .7rem}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:600}
+main{padding:1rem 1.2rem 3rem;max-width:1100px;margin:0 auto}.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin-bottom:1rem}h2{font-size:1.05rem;margin:0 0 .7rem}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:.7rem}label{font-size:.88rem;color:var(--mute);display:block}
+input,select{font:inherit;color:var(--ink);width:100%;padding:.45rem .55rem;border:1px solid #b9c2c9;border-radius:7px;background:#fff}
+button,.btn{font:inherit;padding:.5rem .9rem;border-radius:7px;border:1px solid #b9c2c9;background:#fff;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}.main{background:var(--act);color:#fff;border-color:var(--act)}
+:focus-visible{outline:3px solid #f0a202;outline-offset:1px}.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+dl{display:grid;grid-template-columns:1fr auto;gap:.45rem 1rem;margin:0}dt{color:var(--mute)}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:.4rem .5rem;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}tfoot td{font-weight:700}
+#err{color:#a11;min-height:1.4em;margin:.4rem 0 0}.mute{color:var(--mute);font-size:.88rem}[hidden]{display:none!important}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}@media print{nav,.row,header p,.noprint{display:none}}
+</style></head><body>
+<header><h1 id="h1"></h1><p id="sub"></p></header>
+<nav role="tablist"><button data-s="work" role="tab"></button><button data-s="all" role="tab">All records</button><button data-s="set" role="tab">Settings and backup</button></nav>
+<main><p id="err" role="alert"></p>
+<section id="s-work"><div class="cols"><div class="card"><h2 id="fh"></h2><label>Open a saved record<select id="pick"></select></label><div class="row"><button id="add" class="main">New record</button><button id="del">Delete this record</button></div><div class="form" id="form" style="margin-top:1rem"></div></div>
+<div class="card" aria-live="polite"><h2>Results</h2><div id="mainL" class="mute"></div><div id="mainV" class="big"></div><dl id="out" style="margin-top:.8rem"></dl><div class="row"><button id="print">Print or save as PDF</button></div></div></div></section>
+<section id="s-all" hidden><div class="card"><h2>All records</h2><div class="wrap"><table id="tbl"></table></div><div class="row"><button id="csv">Export spreadsheet (CSV)</button></div></div></section>
+<section id="s-set" hidden><div class="card"><h2>Settings</h2><div class="form" id="sform"></div></div><div class="card"><h2>Backup</h2><p class="mute">Your records stay in this browser on this device. Export a backup regularly.</p><div class="row"><button id="exp">Export backup</button><label class="btn">Import backup<input id="imp" type="file" accept=".json" hidden></label></div></div>
+<div class="card"><h2>How the results are worked out</h2><dl id="how" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"></dl><p class="mute">Results are estimates from the numbers you enter. Check them before you rely on them.</p></div></section>
+<p id="up" class="noprint" hidden><a class="btn main" id="upA" rel="noopener">Get the full version</a> <span class="mute">Unlimited records. One payment, no subscription.</span></p></main>
+<script>function compute(r, s) {
+    const principal = r.principal;
+    const rate = r.rate;
+    const term = r.term;
+    const rounding = s.rounding;
+    
+    const monthlyRate = rate / 1200;
+    const factor = Math.pow(1 + monthlyRate, term);
+    const denominator = factor - 1;
+    if (denominator === 0) return { monthlyPayment: 0, totalInterest: 0 };
+    const numerator = principal * monthlyRate * factor;
+    const monthlyPayment = numerator / denominator;
+    
+    let result = {};
+    if (rounding === "Nearest Cent") {
+        result.monthlyPayment = Math.round(monthlyPayment * 100) / 100;
+    } else if (rounding === "Down to Dollar") {
+        result.monthlyPayment = Math.floor(monthlyPayment);
+    } else if (rounding === "Up to Dollar") {
+        result.monthlyPayment = Math.ceil(monthlyPayment);
+    }
+    
+    result.totalInterest = (result.monthlyPayment * term) - principal;
+    
+    return result;
+}</script>
+<script>
+const SPEC = {"name": "Loan Payment Calculator", "slug": "loan-payment-calculator", "record": "loan", "summary": "Calculate monthly loan payments and total interest for personal loans, auto loans, or mortgages.", "fields": [{"id": "principal", "label": "Loan Amount", "type": "number", "unit": "$", "choices": [], "min": 100, "max": 10000000, "example": 25000.0}, {"id": "rate", "label": "Annual Interest Rate", "type": "number", "unit": "%", "choices": [], "min": 0.01, "max": 100, "example": 4.5}, {"id": "term", "label": "Loan Term in Months", "type": "number", "unit": "months", "choices": [], "min": 1, "max": 360, "example": 60.0}, {"id": "startDate", "label": "Start Date", "type": "date", "unit": "", "choices": [], "min": 0, "max": 0, "example": "2025-04-01"}], "settings": [{"id": "rounding", "label": "Rounding Precision", "type": "choice", "unit": "", "choices": ["Nearest Cent", "Down to Dollar", "Up to Dollar"], "min": 0, "max": 0, "example": "Nearest Cent"}], "outputs": [{"id": "monthlyPayment", "label": "Monthly Payment", "kind": "money", "unit": "", "sum": false, "rule": "principal * (rate/1200) * (1 + rate/1200)^term / ((1 + rate/1200)^term - 1), rounded as chosen in Settings"}, {"id": "totalInterest", "label": "Total Interest Paid", "kind": "money", "unit": "", "sum": true, "rule": "(monthlyPayment * term) - principal"}]}, LITE = 3, UP = "https://buy.stripe.com/7sY00l50E0cTfNW4nIc3m0c";
+(() => {
+  const $ = (id) => document.getElementById(id), KEY = SPEC.slug + (LITE ? "-lite" : "") + "-v1";
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const base = (list) => Object.fromEntries(list.map((f) => [f.id, f.example]));
+  const fresh = () => ({ settings: base(SPEC.settings), records: [{ _n: "Example", ...base(SPEC.fields) }], at: 0 });
+  const typed = (f, v) => f.type === "number" ? (v === "" || !Number.isFinite(+v) ? null : +v) : String(v ?? "").slice(0, 300);
+  const clean = (d) => { const row = (list, r) => Object.fromEntries(list.map((f) => { const v = typed(f, r?.[f.id] ?? f.example); return [f.id, f.type === "choice" && !f.choices.includes(v) ? f.choices[0] : v]; }));
+    if (!d || !Array.isArray(d.records) || !d.records.length) throw new Error("This is not a " + SPEC.name + " backup file.");
+    return { settings: row(SPEC.settings, d.settings), records: d.records.slice(0, LITE || 5000).map((r) => ({ _n: String(r?._n ?? "Record").slice(0, 80), ...row(SPEC.fields, r) })), at: 0 }; };
+  let D; try { D = clean(JSON.parse(localStorage.getItem(KEY))); } catch { D = fresh(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { $("err").textContent = "This browser could not save your changes. Export a backup now."; } };
+  const show = (o, v) => o.kind === "text" ? String(v) : !Number.isFinite(v) ? "–" : o.kind === "money" ? v.toLocaleString("en-US", { style: "currency", currency: "USD" }) : v.toLocaleString("en-US", { maximumFractionDigits: 3 }) + (o.kind === "percent" ? "%" : o.unit ? " " + o.unit : "");
+  const calc = (r) => { const bad = [...SPEC.fields.map((f) => [f, r[f.id]]), ...SPEC.settings.map((f) => [f, D.settings[f.id]])].find(([f, v]) => f.type === "number" && (v === null || v < f.min || v > f.max));
+    if (bad) return { problem: `${bad[0].label} must be a number from ${bad[0].min} to ${bad[0].max}.` };
+    const { _n, ...rec } = r; try { return compute({ ...rec }, { ...D.settings }); } catch { return { problem: "These numbers can't be calculated. Check your entries." }; } };
+  const field = (f, get, set) => { const i = f.type === "choice" ? el("select", {}, ...f.choices.map((c) => el("option", { value: c, textContent: c }))) : el("input", { type: f.type, ...(f.type === "number" ? { min: f.min, max: f.max, step: "any", inputMode: "decimal" } : {}) });
+    i.dataset.f = f.id; i.value = get() ?? ""; i.oninput = () => { set(typed(f, i.value)); save(); results(); }; return el("label", {}, f.label + (f.unit ? ` (${f.unit})` : ""), i); };
+  const results = () => { const r = D.records[D.at], o = calc(r), m = SPEC.outputs[0]; $("err").textContent = o.problem || "";
+    $("mainL").textContent = m.label; $("mainV").textContent = o.problem ? "–" : show(m, o[m.id]);
+    $("out").replaceChildren(...SPEC.outputs.slice(1).flatMap((x) => [el("dt", { textContent: x.label }), el("dd", { textContent: o.problem ? "–" : show(x, o[x.id]) })])); };
+  const draw = () => { const r = D.records[D.at];
+    $("pick").replaceChildren(...D.records.map((x, i) => el("option", { value: i, textContent: x._n || "Record " + (i + 1) }))); $("pick").value = D.at;
+    const name = el("input", { value: r._n, maxLength: 80 }); name.dataset.f = "_n"; name.oninput = () => { r._n = name.value; save(); $("pick").options[D.at].textContent = r._n || "Record " + (D.at + 1); };
+    $("form").replaceChildren(el("label", {}, "Name of this " + SPEC.record, name), ...SPEC.fields.map((f) => field(f, () => r[f.id], (v) => { r[f.id] = v; })));
+    $("sform").replaceChildren(...SPEC.settings.map((f) => field(f, () => D.settings[f.id], (v) => { D.settings[f.id] = v; }))); results(); };
+  const table = () => { const cols = [{ label: "Name", get: (r) => r._n }, ...SPEC.fields.map((f) => ({ label: f.label, get: (r) => r[f.id] ?? "" })), ...SPEC.outputs.map((o) => ({ label: o.label, o, get: (r, c) => c.problem ? "" : c[o.id] }))];
+    return { cols, rows: D.records.map((r) => { const c = calc(r); return cols.map((k) => k.get(r, c)); }) }; };
+  const all = () => { const t = table(); $("tbl").replaceChildren(el("thead", {}, el("tr", {}, ...t.cols.map((c) => el("th", { textContent: c.label })))),
+    el("tbody", {}, ...t.rows.map((r) => el("tr", {}, ...r.map((v, i) => el("td", { textContent: t.cols[i].o && v !== "" ? show(t.cols[i].o, v) : v }))))),
+    el("tfoot", {}, el("tr", {}, ...t.cols.map((c, i) => el("td", { textContent: !i ? "Total" : c.o?.kind === "money" && c.o.sum ? show(c.o, t.rows.reduce((a, r) => a + (+r[i] || 0), 0)) : "" }))))); };
+  const file = (name, type, text) => { const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const tab = (s) => { document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.s === s)); for (const k of ["work", "all", "set"]) $("s-" + k).hidden = k !== s; if (s === "all") all(); };
+  document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => tab(b.dataset.s); });
+  document.querySelector('nav [data-s="work"]').textContent = SPEC.record[0].toUpperCase() + SPEC.record.slice(1);
+  $("h1").textContent = SPEC.name + (LITE ? ` (free, ${LITE} records)` : ""); $("sub").textContent = SPEC.summary; $("fh").textContent = "Your " + SPEC.record;
+  $("how").replaceChildren(...SPEC.outputs.flatMap((o) => [el("dt", { textContent: o.label }), el("dd", { textContent: o.rule, style: "text-align:left;font-weight:400" })]));
+  if (LITE && UP) { $("up").hidden = false; $("upA").href = UP; }
+  $("pick").onchange = () => { D.at = +$("pick").value; draw(); };
+  $("add").onclick = () => { if (LITE && D.records.length >= LITE) { $("err").textContent = `The free version holds ${LITE} records. The full version is unlimited.`; return; } D.records.push({ _n: "Record " + (D.records.length + 1), ...base(SPEC.fields) }); D.at = D.records.length - 1; save(); draw(); };
+  $("del").onclick = () => { if (!confirm("Delete this record?")) return; D.records.splice(D.at, 1); if (!D.records.length) D.records = fresh().records; D.at = 0; save(); draw(); };
+  $("print").onclick = () => window.print(); $("exp").onclick = () => file(SPEC.slug + "-backup.json", "application/json", JSON.stringify(D));
+  // A leading = + - @ would run as a formula in a spreadsheet.
+  const cell = (v) => { let t = String(v ?? ""); if (typeof v === "string" && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  $("csv").onclick = () => { const t = table(); file(SPEC.slug + ".csv", "text/csv", "\ufeff" + [t.cols.map((c) => cell(c.label)), ...t.rows.map((r) => r.map(cell))].map((r) => r.join(",")).join("\r\n")); };
+  $("imp").onchange = async (e) => { try { const d = clean(JSON.parse(await e.target.files[0].text())); if (confirm("Replace everything here with this backup?")) { D = d; save(); draw(); } } catch (x) { $("err").textContent = x instanceof SyntaxError ? "This file could not be read." : x.message; } e.target.value = ""; };
+  draw(); tab("work");
+})();
+</script></body></html>
