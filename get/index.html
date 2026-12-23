@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Your download</title>
+<style>body{margin:0;font:16px/1.55 system-ui,Segoe UI,Arial,sans-serif;color:#1f2328;background:#f6f7f9}main{max-width:640px;margin:0 auto;padding:1.2rem}
+.card{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:1rem 1.2rem}button{background:#1f6feb;color:#fff;padding:.6rem 1.1rem;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}</style></head>
+<body><main><div class="card"><h1>Thank you for your order</h1><p id="msg" role="status">Preparing your download.</p><p><button id="go" hidden>Download</button></p>
+<p>Unzip the file and open the .html file inside in any browser. Bookmark this page to download it again.</p>
+<p>For help or a refund within 30 days, reply to your Stripe receipt or use the contact on it.</p></div></main><script>
+(async () => {
+  const msg = document.getElementById("msg"), go = document.getElementById("go");
+  const sid = new URLSearchParams(location.search).get("s") || "";
+  if (!/^cs_[A-Za-z0-9_]{20,}$/.test(sid)) { msg.textContent = "This link is incomplete. Open it again from your payment confirmation."; return; }
+  const sha = async (t) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  const open = async (raw, buf) => crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), buf.slice(12));
+  const name = [...await sha("name:" + sid)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const get = async (path) => { const r = await fetch(path + "?t=" + Date.now(), { cache: "no-store" }); return r.ok ? r.arrayBuffer() : null; };
+  msg.textContent = "Payment received. Your download is being prepared, usually within 10 minutes. Keep this page open or bookmark it.";
+  const attempt = async () => {
+    try {
+      const order = await get("o/" + name + ".bin"); if (!order) return setTimeout(attempt, 20000);
+      const o = JSON.parse(new TextDecoder().decode(await open(await sha("key:" + sid), order)));
+      const raw = Uint8Array.from(atob(o.key.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([await open(raw, await get(o.slug + ".bin"))], { type: "application/zip" }));
+      go.onclick = () => { const a = document.createElement("a"); a.href = url; a.download = o.slug + ".zip"; a.click(); };
+      go.hidden = false; msg.textContent = "Your download is ready.";
+    } catch (e) { msg.textContent = "Still working on it. This page keeps trying."; setTimeout(attempt, 20000); }
+  };
+  attempt();
+})();
+</script></body></html>
