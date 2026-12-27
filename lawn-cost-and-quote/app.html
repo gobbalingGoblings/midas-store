@@ -32,6 +32,13 @@ th{font-size:.8rem;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;
 <button role="tab" data-s="jobs" aria-selected="true">Jobs</button><button role="tab" data-s="supplies">Supplies</button>
 <button role="tab" data-s="quote">Client quote</button><button role="tab" data-s="settings">Settings</button></nav></header>
 <main>
+<aside class="card noprint" style="font-size:1rem;line-height:1.5">
+  <strong>Keep more than three jobs</strong>
+  <p>Save a backup here and import it in the full edition under Settings. Your jobs stay on this device.</p>
+  <div class="row"><button class="btn" id="saveTrial" type="button">Save backup</button>
+  <a id="upgradeTrial" href="https://buy.stripe.com/00w00lgJm9Nt1X62fAc3m09?client_reference_id=midas_trial_LCQ-19" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Get unlimited jobs for $19</a></div>
+  <small>US only. Pay once with Stripe. Download from the confirmation page. 30-day refund.</small>
+</aside>
 <p id="err" class="err" role="alert"></p>
 
 <section id="jobs" class="on">
@@ -163,7 +170,7 @@ th{font-size:.8rem;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;
 <script>
 (() => {
   "use strict";
-  const LITE_MAX = 3, UPGRADE = "https://buy.stripe.com/00w00lgJm9Nt1X62fAc3m09";
+  const LITE_MAX = 3, UPGRADE = "https://buy.stripe.com/00w00lgJm9Nt1X62fAc3m09?client_reference_id=midas_trial_LCQ-19";
   const KEY = LITE_MAX ? "lawn-cost-and-quote-lite-v1" : "lawn-cost-and-quote-v1", $ = (id) => document.getElementById(id), C = window.Costing;
   const uid = () => Math.random().toString(36).slice(2, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -228,7 +235,7 @@ th{font-size:.8rem;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;
       ${c.lines.length ? `<details><summary>Supply lines</summary><table><tbody>${c.lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="n">${l.qty} ${esc(l.unit)}</td><td class="n">${money(l.cost)}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
   }
   $("jSel").onchange = (e) => { cur = e.target.value; render(); };
-  $("jNew").onclick = () => { if (LITE_MAX && D.jobs.length >= LITE_MAX) return err(`The free version holds ${LITE_MAX} jobs. The full version has unlimited jobs${UPGRADE ? ": " + UPGRADE : "."}`);
+  $("jNew").onclick = () => { if (LITE_MAX && D.jobs.length >= LITE_MAX) return err(`The free version holds ${LITE_MAX} jobs. The full version has unlimited jobs. Use the upgrade link above.`);
     const j = { id: uid(), name: "New job", hours: 2, cleaners: 1, drive_minutes: 20, miles: 10, extra: 0, lines: [] }; D.jobs.push(j); cur = j.id; save(); render(); };
   $("jDel").onclick = () => { if (!cur || !confirm("Delete this job?")) return; D.jobs = D.jobs.filter((j) => j.id !== cur); cur = D.jobs[0]?.id; save(); render(); };
   $("jEdit").addEventListener("change", (e) => { const j = D.jobs.find((x) => x.id === cur), t = e.target;
@@ -273,5 +280,5 @@ th{font-size:.8rem;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;
   render();
 })();
 </script>
-</body>
+<script>document.getElementById('saveTrial').onclick=()=>document.getElementById('dExp').click()</script></body>
 </html>
